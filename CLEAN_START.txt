@@ -1,0 +1,1 @@
+FITZONE 13 uses a new Docker volume fitdata_final14. Old data remains in the previous volume. Run docker compose -p fitzone up -d, then backend npm install and npm run setup. New data persists on restart. QR camera requires HTTPS or localhost; photo and manual code alternatives are available. npm install in frontend is required for html5-qrcode.

@@ -1,0 +1,150 @@
+generator client {
+ provider = "prisma-client-js"
+}
+datasource db {
+ provider = "postgresql"
+ url = env("DATABASE_URL")
+}
+model Users {
+ id Int @id @default(autoincrement())
+ name String
+ email String @unique
+ password String
+ role String @default("CLIENT")
+ cardToken String? @unique
+ entryCode String? @unique
+ visits ClubVisits[]
+ reviews Reviews[] @relation("Reviewer")
+ ratings Reviews[] @relation("Rated")
+ balance Int @default(0)
+ phone String?
+ height Float?
+ bodyWeight Float?
+ chest Float?
+ waist Float?
+ hips Float?
+ arm Float?
+ shoulder Float?
+ thigh Float?
+ calf Float?
+ requests ServiceRequests[]
+ sent Messages[] @relation("Sender")
+ received Messages[] @relation("Recipient")
+ assignedPlans TrainingPlans[] @relation("Coach")
+ ownPlans TrainingPlans[] @relation("Client")
+ memberships Memberships[]
+ bookings Bookings[]
+ progress ProgressLogs[]
+ workouts Workouts[]
+}
+model Memberships {
+ id Int @id @default(autoincrement())
+ userId Int
+ user Users @relation(fields:[userId], references:[id])
+ plan String
+ durationDays Int @default(30)
+ weeklyLimit Int?
+ personalLimit Int?
+ price Int
+ paymentMethod String @default("LEGACY")
+ paymentRef String?
+ purchasedAt DateTime @default(now())
+ promoUsed Boolean @default(false)
+ frozenUntil DateTime?
+ freezeUsed Int @default(0)
+ expires DateTime
+}
+model Workouts {
+ id Int @id @default(autoincrement())
+ title String
+ kind String
+ date DateTime
+ capacity Int
+ trainerId Int
+ trainer Users @relation(fields:[trainerId],references:[id])
+ bookings Bookings[]
+}
+model Bookings {
+ id Int @id @default(autoincrement())
+ userId Int
+ workoutId Int
+ user Users @relation(fields:[userId],references:[id])
+ workout Workouts @relation(fields:[workoutId],references:[id])
+ progress ProgressLogs[]
+ attended Boolean @default(false)
+ @@unique([userId,workoutId])
+}
+model ProgressLogs {
+ id Int @id @default(autoincrement())
+ userId Int
+ user Users @relation(fields:[userId],references:[id])
+ bookingId Int?
+ booking Bookings? @relation(fields:[bookingId],references:[id],onDelete:SetNull)
+ weight Float
+ bodyBefore Float?
+ bodyAfter Float?
+ pulseBefore Int?
+ pulseAfter Int?
+ liftBefore Float?
+ setsBefore Int?
+ repsBefore Int?
+ sets Int
+ reps Int
+ date DateTime @default(now())
+}
+
+model ServiceRequests {
+ id Int @id @default(autoincrement())
+ userId Int
+ user Users @relation(fields:[userId],references:[id])
+ kind String
+ note String
+ status String @default("PENDING")
+ created DateTime @default(now())
+}
+
+model Messages {
+ id Int @id @default(autoincrement())
+ senderId Int
+ recipientId Int?
+ sender Users @relation("Sender", fields:[senderId], references:[id])
+ recipient Users? @relation("Recipient", fields:[recipientId], references:[id])
+ body String
+ created DateTime @default(now())
+}
+model TrainingPlans {
+ id Int @id @default(autoincrement())
+ trainerId Int
+ clientId Int
+ trainer Users @relation("Coach", fields:[trainerId], references:[id])
+ client Users @relation("Client", fields:[clientId], references:[id])
+ title String
+ body String
+ created DateTime @default(now())
+}
+
+model ClubVisits {
+ id Int @id @default(autoincrement())
+ userId Int
+ user Users @relation(fields:[userId],references:[id])
+ club String
+ created DateTime @default(now())
+}
+model Reviews {
+ id Int @id @default(autoincrement())
+ userId Int
+ trainerId Int
+ user Users @relation("Reviewer",fields:[userId],references:[id])
+ trainer Users @relation("Rated",fields:[trainerId],references:[id])
+ rating Int
+ body String
+ @@unique([userId,trainerId])
+}
+
+model MembershipTypes {
+ name String @id
+ price Int
+ durationDays Int
+ weeklyLimit Int @default(0)
+ personalLimit Int @default(0)
+}
