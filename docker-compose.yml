@@ -1,4 +1,5 @@
 name: fitzone
+
 services:
   db:
     image: postgres:16
@@ -6,7 +7,36 @@ services:
       POSTGRES_USER: fitzone
       POSTGRES_PASSWORD: fitzone
       POSTGRES_DB: fitzone
-    ports: ['127.0.0.1:5440:5432']
-    volumes: [fitdata_final14:/var/lib/postgresql/data]
+    ports:
+      - "127.0.0.1:5440:5432"
+    volumes:
+      - fitdata_final14:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fitzone -d fitzone"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  backend:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql://fitzone:fitzone@db:5432/fitzone
+      JWT_SECRET: fitzone-local-demo-secret
+      PORT: 3001
+    ports:
+      - "127.0.0.1:3001:3001"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    environment:
+      API_TARGET: http://backend:3001
+    ports:
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      - backend
+
 volumes:
   fitdata_final14:
